@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Для Анюти — heart.PROTOCOL_v2.0</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 45%, #16030a 0%, #050103 55%, #000000 100%);
+      color: #ffffff;
+      font-family: "Courier New", Courier, monospace;
+      overflow: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Перший екран (термінал) */
+    #intro {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 8vw;
+      background: radial-gradient(circle at 50% 35%, rgba(255, 45, 95, 0.14), rgba(0, 0, 0, 0.96) 65%);
+      z-index: 10;
+      cursor: pointer;
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.9s ease, transform 0.9s ease;
+    }
+
+    #intro.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: scale(1.04);
+    }
+
+    .terminal-box {
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      padding: clamp(20px, 5vw, 40px);
+      border-radius: 20px;
+      background: rgba(12, 3, 8, 0.72);
+      border: 1px solid rgba(255, 92, 125, 0.25);
+      box-shadow: 0 0 60px rgba(255, 40, 90, 0.16), inset 0 0 30px rgba(255, 92, 125, 0.05);
+      backdrop-filter: blur(10px);
+    }
+
+    .line-system {
+      color: #ff5c7c;
+      font-size: clamp(0.95rem, 3vw, 1.75rem);
+      font-weight: 700;
+      text-shadow: 0 0 16px rgba(255, 77, 109, 0.85);
+      margin-bottom: 1.1rem;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      border-right: 2px solid #ff5c7c;
+      width: 0;
+      animation: typing 2.1s steps(44, end) forwards, blink 0.75s step-end infinite;
+    }
+
+    .line-status {
+      font-size: clamp(0.95rem, 3vw, 1.75rem);
+      font-weight: 700;
+      margin-bottom: 2rem;
+      opacity: 0;
+      animation: fadeIn 0.5s ease 2.1s forwards;
+    }
+
+    .line-status .ready {
+      color: #38f29d;
+      text-shadow: 0 0 16px rgba(56, 242, 157, 0.85);
+    }
+
+    .line-prompt {
+      font-size: clamp(0.92rem, 2.7vw, 1.55rem);
+      font-style: italic;
+      color: #ffe3e9;
+      margin-bottom: 2rem;
+      opacity: 0;
+      animation: fadeIn 0.6s ease 2.5s forwards;
+    }
+
+    .secret-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.9rem;
+      background: linear-gradient(135deg, #9d022b, #ff1e56, #b50038);
+      background-size: 200% 200%;
+      border: 1.5px solid rgba(255, 165, 185, 0.8);
+      border-radius: 14px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: clamp(0.92rem, 2.5vw, 1.3rem);
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      padding: 1.05rem 1.9rem;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(255, 30, 86, 0.55), 0 0 60px rgba(255, 77, 109, 0.25);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+      opacity: 0;
+      animation: fadeIn 0.6s ease 2.9s forwards, btnShift 4s ease infinite;
+    }
+
+    .secret-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 38px rgba(255, 77, 109, 0.9), 0 0 75px rgba(255, 77, 109, 0.4);
+    }
+
+    .secret-btn svg {
+      width: 1.35em;
+      height: 1.35em;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.6));
+    }
+
+    .hint {
+      margin-top: 1.5rem;
+      font-size: clamp(0.82rem, 2vw, 1.08rem);
+      color: #c9a7b0;
+      opacity: 0;
+      animation: fadeIn 0.6s ease 3.2s forwards;
+    }
+
+    @keyframes typing {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+
+    @keyframes blink {
+      50% { border-color: transparent; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes btnShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* Другий екран (серце зі слів) */
+    #heart-scene {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Фінальний напис поверх зібраного серця */
+    #final-message {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.82) translateY(14px);
+      transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1), transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 5;
+    }
+
+    #final-message.visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+
+    #final-message .msg-box {
+      position: relative;
+      background: radial-gradient(circle at 50% 0%, rgba(255, 92, 125, 0.28), rgba(10, 2, 7, 0.78) 70%);
+      border: 1.5px solid rgba(255, 145, 168, 0.65);
+      border-radius: 24px;
+      padding: 22px 30px;
+      backdrop-filter: blur(8px);
+      box-shadow:
+        0 0 36px rgba(255, 50, 100, 0.55),
+        0 0 85px rgba(255, 77, 109, 0.25),
+        inset 0 0 24px rgba(255, 180, 198, 0.14);
+      max-width: min(92vw, 540px);
+      animation: boxGlow 2.4s ease-in-out infinite;
+    }
+
+    #final-message .msg-text {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: clamp(1.25rem, 4.4vw, 2.25rem);
+      font-weight: 800;
+      line-height: 1.32;
+      background: linear-gradient(90deg, #ffffff, #ffd1dc, #ff7597, #ffffff);
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 14px rgba(255, 77, 109, 0.85));
+      animation: textShine 4s linear infinite;
+    }
+
+    #final-message .msg-hearts {
+      margin-top: 12px;
+      font-size: clamp(1.4rem, 4.8vw, 2.25rem);
+      letter-spacing: 8px;
+      filter: drop-shadow(0 0 12px rgba(255, 77, 109, 0.8));
+      animation: heartbeat 1.25s ease-in-out infinite;
+    }
+
+    @keyframes boxGlow {
+      0%, 100% { box-shadow: 0 0 34px rgba(255, 50, 100, 0.5), 0 0 80px rgba(255, 77, 109, 0.22); }
+      50% { box-shadow: 0 0 48px rgba(255, 77, 109, 0.82), 0 0 110px rgba(255, 110, 145, 0.36); }
+    }
+
+    @keyframes textShine {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 220% 50%; }
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Екран 1: Термінал -->
+  <div id="intro">
+    <div class="terminal-box">
+      <div class="line-system">[system] Ініціалізація heart.PROTOCOL_v2.0 ...</div>
+      <div class="line-status">[status] <span class="ready">ГОТОВО</span></div>
+      <div class="line-prompt">&gt; Секретне повідомлення для Анюти, відкрий його</div>
+      <button class="secret-btn" id="openBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2" ry="2"></rect>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+        </svg>
+        СЕКРЕТНЕ ПОВІДОМЛЕННЯ
+      </button>
+      <div class="hint">(або просто натисни в будь-якому місці)</div>
+    </div>
+  </div>
+
+  <!-- Екран 2: Серце зі слів -->
+  <div id="heart-scene">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <!-- Фінальний напис -->
+  <div id="final-message">
+    <div class="msg-box">
+      <div class="msg-text">люблю тебе анютка любіма<br>і очєнь скучаю</div>
+      <div class="msg-hearts">❤️ 💖 💕 💗 ❤️</div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const intro = document.getElementById("intro");
+    const finalMessage = document.getElementById("final-message");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const phrases = [
+      "Я тебе кохаю",
+      "Кохаю тебе, Анюто",
+      "Анюта ❤️",
+      "I love you",
+      "Je t'aime",
+      "Te amo",
+      "Ich liebe dich",
+      "Ti amo",
+      "Eu te amo",
+      "Seni seviyorum",
+      "Kocham cię",
+      "Σ' αγαπώ",
+      "Anh yêu em",
+      "Ik hou van jou",
+      "Jag älskar dig",
+      "Aku cinta kamu",
+      "사랑해",
+      "我爱你",
+      "愛してる"
+    ];
+
+    const colors = [
+      "#ff4d6d",
+      "#ff758f",
+      "#ff9ebb",
+      "#ffc2d1",
+      "#ff2a55",
+      "#ffffff"
+    ];
+
+    const heartEmojis = ["❤️", "💖", "💕", "💗", "💓", "💘", "✨"];
+
+    let words = [];
+    let stars = [];
+    let floatingHearts = [];
+    let burstParticles = [];
+    let started = false;
+    let finalShown = false;
+    let startTime = 0;
+
+    function initStars() {
+      const count = Math.min(90, Math.floor((window.innerWidth * window.innerHeight) / 14000));
+      stars = Array.from({ length: count }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: 0.6 + Math.random() * 1.8,
+        speed: 0.0015 + Math.random() * 0.003,
+        phase: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width = window.innerWidth + "px";
+      canvas.style.height = window.innerHeight + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initStars();
+      if (started) buildHeart();
+    }
+
+    function inHeart(nx, ny) {
+      const x = nx * 1.15;
+      const y = -ny * 1.15 + 0.1;
+      const a = x * x + y * y - 1;
+      return a * a * a - x * x * y * y * y <= 0;
+    }
+
+    function buildHeart() {
+      words = [];
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const size = Math.min(w, h) * 0.9;
+      const cx = w / 2;
+      const cy = h / 2 + size * 0.03;
+
+      const fontSize = Math.max(10, Math.min(18, Math.floor(size / 36)));
+      const rowStep = fontSize * 1.72;
+      const rows = Math.floor(size / rowStep);
+
+      const outline = [];
+      const inside = [];
+
+      for (let r = 0; r <= rows; r++) {
+        const y = cy - size / 2 + r * rowStep;
+        const ny = (y - cy) / (size / 2);
+
+        const stepX = 4;
+        let spans = [];
+        let start = null;
+
+        for (let x = cx - size / 2; x <= cx + size / 2; x += stepX) {
+          const nx = (x - cx) / (size / 2);
+          const insideNow = inHeart(nx, ny);
+          if (insideNow && start === null) {
+            start = x;
+          } else if (!insideNow && start !== null) {
+            spans.push([start, x]);
+            start = null;
+          }
+        }
+        if (start !== null) spans.push([start, cx + size / 2]);
+
+        spans.forEach(([xStart, xEnd]) => {
+          let cursor = xStart;
+          const rowWords = [];
+          while (cursor < xEnd - fontSize * 2) {
+            const text = phrases[Math.floor(Math.random() * phrases.length)];
+            ctx.font = `600 ${fontSize}px "Segoe UI", system-ui, sans-serif`;
+            const tw = ctx.measureText(text).width;
+            if (cursor + tw > xEnd + fontSize * 0.5) break;
+
+            rowWords.push({
+              text,
+              x: cursor + tw / 2,
+              y,
+              fontSize,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              phase: Math.random() * Math.PI * 2,
+              delay: 0
+            });
+            cursor += tw + fontSize * 0.85;
+          }
+
+          rowWords.forEach((item, idx) => {
+            if (idx === 0 || idx === rowWords.length - 1 || r === 0 || r === rows) {
+              outline.push(item);
+            } else {
+              inside.push(item);
+            }
+          });
+        });
+      }
+
+      outline.forEach((item, i) => {
+        item.delay = (i / Math.max(1, outline.length)) * 1650;
+      });
+      inside.sort(() => Math.random() - 0.5);
+      inside.forEach((item, i) => {
+        item.delay = 1250 + (i / Math.max(1, inside.length)) * 2550;
+      });
+
+      words = [...outline, ...inside];
+    }
+
+    function spawnBurst() {
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      for (let i = 0; i < 36; i++) {
+        const angle = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.2;
+        const speed = 1.6 + Math.random() * 4.2;
+        burstParticles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          size: 16 + Math.random() * 14,
+          emoji: heartEmojis[Math.floor(Math.random() * heartEmojis.length)]
+        });
+      }
+    }
+
+    function spawnFloatingHeart() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      floatingHearts.push({
+        x: Math.random() * w,
+        y: h + 24,
+        vy: 0.9 + Math.random() * 1.5,
+        vx: (Math.random() - 0.5) * 0.8,
+        driftPhase: Math.random() * Math.PI * 2,
+        size: 16 + Math.random() * 20,
+        alpha: 0.95,
+        emoji: heartEmojis[Math.floor(Math.random() * heartEmojis.length)]
+      });
+    }
+
+    function drawBackground(elapsed) {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      // М'яке світіння за серцем
+      const glowRadius = Math.min(w, h) * (0.44 + Math.sin(elapsed * 0.0022) * 0.03);
+      const grad = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, glowRadius);
+      grad.addColorStop(0, "rgba(255, 55, 105, 0.24)");
+      grad.addColorStop(0.55, "rgba(180, 10, 65, 0.09)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Зоряний пил
+      ctx.save();
+      for (const s of stars) {
+        const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(elapsed * s.speed + s.phase));
+        ctx.globalAlpha = a;
+        ctx.fillStyle = "#ffd6e0";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function animate(now) {
+      if (!started) return;
+      const elapsed = now - startTime;
+
+      drawBackground(elapsed);
+
+      const pulse = 1 + Math.sin(elapsed * 0.0026) * 0.024;
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(pulse, pulse);
+      ctx.translate(-cx, -cy);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (const item of words) {
+        if (elapsed < item.delay) continue;
+        const progress = Math.min(1, (elapsed - item.delay) / 550);
+        const shimmer = 0.78 + 0.22 * Math.sin(elapsed * 0.0034 + item.phase);
+
+        ctx.globalAlpha = progress * shimmer;
+        ctx.font = `600 ${item.fontSize}px "Segoe UI", system-ui, sans-serif`;
+        ctx.fillStyle = item.color;
+        ctx.shadowColor = "rgba(255, 77, 109, 0.85)";
+        ctx.shadowBlur = 10;
+        ctx.fillText(item.text, item.x, item.y);
+      }
+
+      ctx.restore();
+
+      // Вибух сердечок при повному збиранні серця
+      if (!finalShown && elapsed >= 4350) {
+        finalShown = true;
+        finalMessage.classList.add("visible");
+        spawnBurst();
+        tg?.HapticFeedback?.notificationOccurred("success");
+      }
+
+      // Частинки вибуху
+      if (burstParticles.length > 0) {
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let i = burstParticles.length - 1; i >= 0; i--) {
+          const p = burstParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.97;
+          p.vy *= 0.97;
+          p.alpha -= 0.018;
+          if (p.alpha <= 0) {
+            burstParticles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = p.alpha;
+          ctx.font = `${p.size}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+          ctx.fillText(p.emoji, p.x, p.y);
+        }
+        ctx.restore();
+      }
+
+      // Плаваючі сердечки після фіналу
+      if (finalShown) {
+        if (floatingHearts.length < 36 && Math.random() < 0.18) {
+          spawnFloatingHeart();
+        }
+
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let i = floatingHearts.length - 1; i >= 0; i--) {
+          const fh = floatingHearts[i];
+          fh.y -= fh.vy;
+          fh.x += fh.vx + Math.sin(elapsed * 0.002 + fh.driftPhase) * 0.45;
+          fh.alpha -= 0.003;
+          if (fh.alpha <= 0 || fh.y < -40) {
+            floatingHearts.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = fh.alpha;
+          ctx.font = `${fh.size}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+          ctx.fillText(fh.emoji, fh.x, fh.y);
+        }
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function launch() {
+      if (started) return;
+      started = true;
+      tg?.HapticFeedback?.impactOccurred("medium");
+      intro.classList.add("hidden");
+      resize();
+      startTime = performance.now();
+      requestAnimationFrame(animate);
+    }
+
+    intro.addEventListener("click", launch);
+    window.addEventListener("resize", resize);
+    resize();
+  </script>
+</body>
+</html>
